@@ -2,6 +2,7 @@ import cloudinary from "../../config/cloudinary.js";
 import { blog } from "../../models/blogModel.js";
 
 
+
 export const createBlog = async (req, res) => {
   try {
     const {
@@ -11,56 +12,51 @@ export const createBlog = async (req, res) => {
       metaTitle,
       metaKeywords,
       metaDescription,
-      status,
-      subCategory,
-      category,
       canonical,
       url,
+      status
     } = req.body;
 
-    // ------------------------------------
-    // 1️⃣ Validate required fields
-    // ------------------------------------
+    // 1️⃣ Required fields validation
     if (
       !title ||
-      !description ||
-      !url ||
-      !metaTitle ||
-      !metaDescription ||
-      !metaKeywords ||
-      !canonical ||
       !excerpt ||
-      !category
+      !description ||
+      !metaTitle ||
+      !metaKeywords ||
+      !metaDescription ||
+      !canonical ||
+      !url
     ) {
       return res.status(400).json({
         success: false,
-        message: "All fields are required.",
+        message: "All required fields must be filled."
       });
     }
 
-    // ------------------------------------
-    // 2️⃣ Check URL uniqueness
-    // ------------------------------------
-    const existingUrl = await blog.findOne({ url });
-    if (existingUrl) {
-      return res.status(409).json({
-        success: false,
-        message: "URL already exists. Please choose a different one.",
-      });
-    }
+    // 2️⃣ Normalize URL
+    const normalizedUrl = url.trim().toLowerCase();
 
-    const blogCount = await blog.countDocuments({ subCategory });
-
-    if (blogCount >= 4) {
+    if (!/^[a-z0-9-]+$/.test(normalizedUrl)) {
       return res.status(400).json({
         success: false,
-        message: `You can only create up to 4 blogs under '${subCategory}'.`,
+        message: "URL can contain only lowercase letters, numbers, and hyphens."
       });
     }
 
+    // 3️⃣ Check URL uniqueness
+    const urlExists = await blog.findOne({ url: normalizedUrl });
+    if (urlExists) {
+      return res.status(409).json({
+        success: false,
+        message: "URL already exists. Please choose a different one."
+      });
+    }
+
+    // 4️⃣ Image upload
     const image = req.file ? req.file.path : null;
 
-
+    // 5️⃣ Create blog
     const newBlog = await blog.create({
       title,
       excerpt,
@@ -69,35 +65,28 @@ export const createBlog = async (req, res) => {
       metaTitle,
       metaKeywords,
       metaDescription,
-      status,
-      subCategory,
-      category,
       canonical,
-      url,
+      url: normalizedUrl,
+      status
     });
 
     return res.status(201).json({
       success: true,
       message: "Blog created successfully.",
-      data: newBlog,
+      data: newBlog
     });
 
   } catch (error) {
     console.error("Create Blog Error:", error);
-    if (error.code === 11000 && error.keyValue?.url) {
-      return res.status(409).json({
-        success: false,
-        message: "URL already exists (database uniqueness).",
-      });
-    }
 
     return res.status(500).json({
       success: false,
       message: "Server error while creating blog.",
-      error: error.message,
+      error: error.message
     });
   }
 };
+
 
 
 
@@ -108,61 +97,66 @@ export const getBlogs = async (req, res) => {
     const limit = parseInt(req.query.limit) || 8;
     const skip = (page - 1) * limit;
 
-    const category = req.query.category;
-
-    const query = {};
-    if (category && category !== "all") {
-      query.category = category;
-    }
-
     const blogs = await blog
-      .find(query)
+      .find()
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit);
 
-    const total = await blog.countDocuments(query);
+    const total = await blog.countDocuments();
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Blogs retrieved successfully",
       data: blogs,
       total,
       currentPage: page,
-      totalPages: Math.ceil(total / limit),
+      totalPages: Math.ceil(total / limit)
     });
 
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Error fetching blogs",
-      error: error.message,
+      error: error.message
     });
   }
 };
+
 
 
 
 export const getBlog = async (req, res) => {
   try {
-    const blogs = await blog.findById(req.params.id);
+    const blogData = await blog.findById(req.params.id);
 
-    if (!blogs) return res.status(404).json({ success: false, error: "Not Found" });
+    if (!blogData) {
+      return res.status(404).json({
+        success: false,
+        message: "Blog not found."
+      });
+    }
 
-    res.json({ success: true, data: blogs });
-  } catch (err) {
-    res.status(500).json({ success: false, error: "Server Error" });
+    return res.status(200).json({
+      success: true,
+      data: blogData
+    });
+
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Server error",
+      error: error.message
+    });
   }
 };
 
+
 export const updateBlog = async (req, res) => {
   try {
-    const updates = req.body;
     const blogId = req.params.id;
+    const updates = req.body;
 
-    // --------------------------------
-    // 1️⃣ Fetch existing blog
-    // --------------------------------
     const existingBlog = await blog.findById(blogId);
     if (!existingBlog) {
       return res.status(404).json({
@@ -171,19 +165,16 @@ export const updateBlog = async (req, res) => {
       });
     }
 
-    // --------------------------------
-    // 2️⃣ Validate required fields
-    // --------------------------------
+    // Required fields
     const requiredFields = [
       "title",
       "excerpt",
       "description",
       "metaTitle",
-      "metaDescription",
       "metaKeywords",
+      "metaDescription",
       "canonical",
-      "url",
-      "category"
+      "url"
     ];
 
     for (const field of requiredFields) {
@@ -194,100 +185,52 @@ export const updateBlog = async (req, res) => {
         });
       }
     }
-    if (updates.category !== "blog" || "freezone" && !updates.subCategory) {
-      return res.status(400).json({
-        success: false,
-        message: "Subcategory is required for this category."
-      });
-    }
 
-    // --------------------------------
-    // 3️⃣ Normalize URL
-    // --------------------------------
+    // Normalize URL
     updates.url = updates.url.trim().toLowerCase();
-    const oldUrl = existingBlog.url.trim().toLowerCase();
-    const newUrl = updates.url;
 
-    const isSameUrl = oldUrl === newUrl;
-
-    // --------------------------------
-    // 4️⃣ Validate URL format
-    // --------------------------------
-    if (!/^[a-z0-9-]+$/.test(newUrl)) {
+    if (!/^[a-z0-9-]+$/.test(updates.url)) {
       return res.status(400).json({
         success: false,
         message: "URL can contain only lowercase letters, numbers, and hyphens."
       });
     }
 
-    // --------------------------------
-    // 5️⃣ Check URL uniqueness ONLY if changed
-    // --------------------------------
-    if (!isSameUrl) {
+    // Check URL uniqueness
+    if (updates.url !== existingBlog.url) {
       const urlExists = await blog.findOne({
-        url: newUrl,
+        url: updates.url,
         _id: { $ne: blogId }
       });
 
       if (urlExists) {
         return res.status(409).json({
           success: false,
-          message: "URL already exists. Please choose a different one."
+          message: "URL already exists."
         });
       }
     }
 
-    // -----------------------------------------------
-    // 6️⃣ Limit: Maximum 5 blogs per subcategory
-    //    Only check if subCategory is changed
-    // -----------------------------------------------
-    if (
-      updates.subCategory &&
-      updates.subCategory !== existingBlog.subCategory
-    ) {
-      const blogCount = await blog.countDocuments({
-        subCategory: updates.subCategory
-      });
-
-      if (blogCount >= 4) {
-        return res.status(400).json({
-          success: false,
-          message: `Only 4 blogs are allowed under '${updates.subCategory}'. Please choose another inner page.`
-        });
-      }
-    }
-
-    // --------------------------------
-    // 7️⃣ Cloudinary image replacement
-    // --------------------------------
+    // Image replace
     if (req.file) {
       if (existingBlog.image) {
-        try {
-          const oldImageUrl = existingBlog.image;
+        const publicId = existingBlog.image
+          .split("/")
+          .slice(-2)
+          .join("/")
+          .replace(/\.[^/.]+$/, "");
 
-          const publicId = oldImageUrl
-            .split("/")
-            .slice(-2)
-            .join("/")
-            .replace(/\.[^/.]+$/, "");
-
-          await cloudinary.uploader.destroy(publicId);
-
-        } catch (err) {
-          console.warn("Cloudinary delete failed:", err.message);
-        }
+        await cloudinary.uploader.destroy(publicId);
       }
 
       updates.image = req.file.path;
     }
 
-    // --------------------------------
-    // 8️⃣ Update blog
-    // --------------------------------
-    const updatedBlog = await blog.findByIdAndUpdate(blogId, updates, {
-      new: true,
-      runValidators: true
-    });
+    const updatedBlog = await blog.findByIdAndUpdate(
+      blogId,
+      updates,
+      { new: true, runValidators: true }
+    );
 
     return res.status(200).json({
       success: true,
@@ -295,23 +238,17 @@ export const updateBlog = async (req, res) => {
       data: updatedBlog
     });
 
-  } catch (err) {
-    console.error("Update Error:", err);
-
-    if (err.code === 11000 && err.keyValue?.url) {
-      return res.status(409).json({
-        success: false,
-        message: "URL already exists (database uniqueness)."
-      });
-    }
+  } catch (error) {
+    console.error("Update Error:", error);
 
     return res.status(500).json({
       success: false,
-      message: "Server error while updating the blog.",
-      error: err.message
+      message: "Server error while updating blog.",
+      error: error.message
     });
   }
 };
+
 
 
 
@@ -323,42 +260,34 @@ export const deleteBlog = async (req, res) => {
     if (!deletedBlog) {
       return res.status(404).json({
         success: false,
-        statusCode: 404,
         message: "Blog not found."
       });
     }
 
     // Delete image from Cloudinary
     if (deletedBlog.image) {
-      try {
-        const oldUrl = deletedBlog.image;
+      const publicId = deletedBlog.image
+        .split("/")
+        .slice(-2)
+        .join("/")
+        .replace(/\.[^/.]+$/, "");
 
-        const publicId = oldUrl
-          .split("/")
-          .slice(-2)
-          .join("/")
-          .replace(/\.[^/.]+$/, "");
-
-        await cloudinary.uploader.destroy(publicId);
-      } catch (err) {
-        console.warn("Cloudinary delete failed:", err.message);
-      }
+      await cloudinary.uploader.destroy(publicId);
     }
 
     return res.status(200).json({
       success: true,
-      statusCode: 200,
       message: "Blog deleted successfully."
     });
 
-  } catch (err) {
-    console.error("Delete Error:", err);
+  } catch (error) {
+    console.error("Delete Error:", error);
 
     return res.status(500).json({
       success: false,
-      statusCode: 500,
-      message: "An unexpected server error occurred while deleting the blog.",
-      error: err.message
+      message: "Server error while deleting blog.",
+      error: error.message
     });
   }
 };
+

@@ -1,10 +1,10 @@
 import express from 'express'
-import { getBlog, getBlogs, getInnerPageBlog } from '../../controllers/publicController/blogController.js'
+import { getBlogByUrl, getBlogs } from '../../controllers/publicController/blogController.js'
+
 const blogRoute =express.Router()
 
 blogRoute.get('/get-blogs',getBlogs)
-blogRoute.get("/get-blog/:url",getBlog)
-blogRoute.get("/get-innerPage-blog/:subcategory",getInnerPageBlog)
+blogRoute.get("/get-blog/:slug",getBlogByUrl)
 
 
 export default blogRoute

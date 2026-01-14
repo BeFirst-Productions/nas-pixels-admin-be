@@ -54,7 +54,7 @@ app.get('/health', (req, res) => {
   });
 });
 
-app.use('/public/v1', publicRoute);
+app.use('/api/v1/public', publicRoute);
 app.use('/api/v1/admin', adminroute);
 
 // 404 handler

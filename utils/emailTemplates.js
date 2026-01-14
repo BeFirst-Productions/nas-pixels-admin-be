@@ -16,7 +16,7 @@ export function buildSubscriptionEmail({ email, unsubscribeLink }) {
             <tr>
                <td style="background:linear-gradient(90deg, rgba(36,43,61,1) 0%, rgba(10,14,29,1) 48%); padding:32px 24px; text-align:center;">
                 <h1 style="margin:0; font-size:24px; color:#ffffff; font-weight:600; letter-spacing:-0.5px;">
-                  Welcome to ADL Business Solutions
+                  Welcome to NASPIXELS!
                 </h1>
               </td>
             </tr>
@@ -38,7 +38,7 @@ export function buildSubscriptionEmail({ email, unsubscribeLink }) {
 
                 <p style="margin:0 0 16px 0; font-size:16px; line-height:1.6; color:#4b5563;">
                   Thank you for subscribing to our newsletter! We're excited to have you as part of our community. 
-                  At ADL Business Solutions, we're committed to helping businesses grow through innovative solutions 
+                  At NASPIXELS, we're committed to helping businesses grow through innovative solutions 
                   and expert guidance.
                 </p>
 
@@ -83,7 +83,7 @@ export function buildSubscriptionEmail({ email, unsubscribeLink }) {
                 </h4>
 
                 <p style="margin:0; font-size:12px; color:#9ca3af; text-align:center;">
-                  © ${new Date().getFullYear()} ADL Business Solutions. All rights reserved.
+                  © ${new Date().getFullYear()} NASPIXELS. All rights reserved.
                 </p>
 
               </td>
@@ -93,7 +93,7 @@ export function buildSubscriptionEmail({ email, unsubscribeLink }) {
 
           <!-- Footer Note -->
           <p style="margin:20px 0 0 0; font-size:12px; color:#9ca3af; text-align:center;">
-            This email was sent to ${email} because you subscribed on ADL Business Solutions Website.
+            This email was sent to ${email} because you subscribed on NASPIXELS Website.
           </p>
 
         </td>
@@ -103,7 +103,7 @@ export function buildSubscriptionEmail({ email, unsubscribeLink }) {
   </html>
   `;
 
-  const text = `Welcome to ADL Business Solutions!
+  const text = `Welcome to NASPIXELS!
 
 Thank you for subscribing to our newsletter.
 
@@ -116,7 +116,7 @@ We value your privacy and promise to only send valuable content.
 
 Unsubscribe: ${unsubscribeLink}
 
-© ${new Date().getFullYear()} ADL Business Solutions
+© ${new Date().getFullYear()} NASPIXELS
 This email was sent to ${email}`;
 
   return { html, text };
@@ -134,7 +134,7 @@ function escapeHtml(str = "") {
 }
 
 
-export function buildUnsubscribeEmail({ email = "", unsubscribeLink = null, supportEmail = "info@adlbusinesssolutions.com" } = {}) {
+export function buildUnsubscribeEmail({ email = "", unsubscribeLink = null, supportEmail = "admin@naspixels.com" } = {}) {
   const safeEmail = escapeHtml(email);
   const safeSupport = escapeHtml(supportEmail);
 

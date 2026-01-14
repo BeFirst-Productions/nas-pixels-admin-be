@@ -3,6 +3,7 @@ import { createBlog, deleteBlog, getBlog, getBlogs, updateBlog } from '../../con
 import upload from '../../config/multer-cloudinary.js'
 import { authMiddleware } from '../../middleware/authMiddleware.js'
 import { authorizeRoles } from '../../middleware/authorizeRoles.js'
+
 const blogRoute = express.Router()
 
 blogRoute.post('/add-blog', authMiddleware,

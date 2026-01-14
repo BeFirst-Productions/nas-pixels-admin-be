@@ -30,7 +30,7 @@ export const subscribe = async (req, res) => {
       });
 
       // send welcome / confirm mail (non-blocking)
-      const unsubscribeLink = `${process.env.WEBSITE_BASE_URL || "https://adlbusinesssolutions.com/"}/unsubscribe?token=${encodeURIComponent(token)}`;
+      const unsubscribeLink = `${process.env.WEBSITE_BASE_URL || "https://naspixels.com"}/unsubscribe?token=${encodeURIComponent(token)}`;
 const { html, text } = buildSubscriptionEmail({ email, unsubscribeLink });
 
       sendMail({ to: email, subject: "Subscription confirmed", html,text  }).catch((err) => {
@@ -53,7 +53,7 @@ const { html, text } = buildSubscriptionEmail({ email, unsubscribeLink });
       await doc.save();
 
       // send welcome-back email
-      const unsubscribeLink = `${process.env.WEBSITE_BASE_URL || "https://adlbusinesssolutions.com/"}/unsubscribe?token=${encodeURIComponent(newToken)}`;
+      const unsubscribeLink = `${process.env.WEBSITE_BASE_URL || "https://naspixels.com"}/unsubscribe?token=${encodeURIComponent(newToken)}`;
 const { html, text } = buildSubscriptionEmail({ email, unsubscribeLink });
       sendMail({ to: email, subject: "Subscription reactivated", html }).catch((err) => {
         console.warn("Welcome-back mail failed:", err?.message || err);
