@@ -17,7 +17,6 @@ export const createBlog = async (req, res) => {
       status
     } = req.body;
 
-    // 1️⃣ Required fields validation
     if (
       !title ||
       !excerpt ||
@@ -34,7 +33,6 @@ export const createBlog = async (req, res) => {
       });
     }
 
-    // 2️⃣ Normalize URL
     const normalizedUrl = url.trim().toLowerCase();
 
     if (!/^[a-z0-9-]+$/.test(normalizedUrl)) {
@@ -44,24 +42,23 @@ export const createBlog = async (req, res) => {
       });
     }
 
-    // 3️⃣ Check URL uniqueness
     const urlExists = await blog.findOne({ url: normalizedUrl });
     if (urlExists) {
       return res.status(409).json({
         success: false,
-        message: "URL already exists. Please choose a different one."
+        message: "URL already exists."
       });
     }
 
-    // 4️⃣ Image upload
     const image = req.file ? req.file.path : null;
+    const imagePublicId = req.file ? req.file.filename : null;
 
-    // 5️⃣ Create blog
     const newBlog = await blog.create({
       title,
       excerpt,
       description,
       image,
+      imagePublicId,   // ✅ STORED
       metaTitle,
       metaKeywords,
       metaDescription,
@@ -70,16 +67,14 @@ export const createBlog = async (req, res) => {
       status
     });
 
-    return res.status(201).json({
+    res.status(201).json({
       success: true,
       message: "Blog created successfully.",
       data: newBlog
     });
 
   } catch (error) {
-    console.error("Create Blog Error:", error);
-
-    return res.status(500).json({
+    res.status(500).json({
       success: false,
       message: "Server error while creating blog.",
       error: error.message
@@ -165,7 +160,7 @@ export const updateBlog = async (req, res) => {
       });
     }
 
-    // Required fields
+    // Required fields validation
     const requiredFields = [
       "title",
       "excerpt",
@@ -186,17 +181,15 @@ export const updateBlog = async (req, res) => {
       }
     }
 
-    // Normalize URL
     updates.url = updates.url.trim().toLowerCase();
 
     if (!/^[a-z0-9-]+$/.test(updates.url)) {
       return res.status(400).json({
         success: false,
-        message: "URL can contain only lowercase letters, numbers, and hyphens."
+        message: "Invalid URL format."
       });
     }
 
-    // Check URL uniqueness
     if (updates.url !== existingBlog.url) {
       const urlExists = await blog.findOne({
         url: updates.url,
@@ -211,19 +204,14 @@ export const updateBlog = async (req, res) => {
       }
     }
 
-    // Image replace
+    // 🔁 Replace image safely
     if (req.file) {
-      if (existingBlog.image) {
-        const publicId = existingBlog.image
-          .split("/")
-          .slice(-2)
-          .join("/")
-          .replace(/\.[^/.]+$/, "");
-
-        await cloudinary.uploader.destroy(publicId);
+      if (existingBlog.imagePublicId) {
+        await cloudinary.uploader.destroy(existingBlog.imagePublicId);
       }
 
       updates.image = req.file.path;
+      updates.imagePublicId = req.file.filename;
     }
 
     const updatedBlog = await blog.findByIdAndUpdate(
@@ -232,16 +220,14 @@ export const updateBlog = async (req, res) => {
       { new: true, runValidators: true }
     );
 
-    return res.status(200).json({
+    res.status(200).json({
       success: true,
       message: "Blog updated successfully.",
       data: updatedBlog
     });
 
   } catch (error) {
-    console.error("Update Error:", error);
-
-    return res.status(500).json({
+    res.status(500).json({
       success: false,
       message: "Server error while updating blog.",
       error: error.message
@@ -255,35 +241,28 @@ export const updateBlog = async (req, res) => {
 
 export const deleteBlog = async (req, res) => {
   try {
-    const deletedBlog = await blog.findByIdAndDelete(req.params.id);
+    const blogData = await blog.findById(req.params.id);
 
-    if (!deletedBlog) {
+    if (!blogData) {
       return res.status(404).json({
         success: false,
         message: "Blog not found."
       });
     }
 
-    // Delete image from Cloudinary
-    if (deletedBlog.image) {
-      const publicId = deletedBlog.image
-        .split("/")
-        .slice(-2)
-        .join("/")
-        .replace(/\.[^/.]+$/, "");
-
-      await cloudinary.uploader.destroy(publicId);
+    if (blogData.imagePublicId) {
+      await cloudinary.uploader.destroy(blogData.imagePublicId);
     }
 
-    return res.status(200).json({
+    await blogData.deleteOne();
+
+    res.status(200).json({
       success: true,
       message: "Blog deleted successfully."
     });
 
   } catch (error) {
-    console.error("Delete Error:", error);
-
-    return res.status(500).json({
+    res.status(500).json({
       success: false,
       message: "Server error while deleting blog.",
       error: error.message

@@ -63,8 +63,9 @@ export const getBlogs = async (req, res) => {
 
 export const getBlogByUrl = async (req, res) => {
   try {
+    
     const blogData = await blog.findOne({
-      url: req.params.url,
+      url: req.params.slug,
       status: "published",
     });
 
